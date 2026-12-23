@@ -1,5 +1,7 @@
 # Gatehouse
 
+[![tests](https://github.com/Akhil30748/gatehouse/actions/workflows/tests.yml/badge.svg)](https://github.com/Akhil30748/gatehouse/actions/workflows/tests.yml)
+
 An OAuth 2.1 authorization server and an API gateway, written in Java 21 from the published
 specifications, with a website that explains them and a lab where you attack the running system.
 
