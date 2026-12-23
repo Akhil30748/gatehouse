@@ -1,0 +1,30 @@
+server:
+  port: ${gatehouse.demo.port:9002}
+  address: ${GATEHOUSE_BIND:127.0.0.1}
+  error:
+    whitelabel:
+      enabled: false
+spring:
+  application:
+    name: gatehouse-demo-api
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration
+  web:
+    resources:
+      add-mappings: false
+gatehouse:
+  demo:
+    issuer: ${GATEHOUSE_ISSUER:http://localhost:9000}
+    audience: gatehouse-api
+    jwks-uri: ${GATEHOUSE_AUTH_URL:http://localhost:9001}/oauth2/jwks
+logging:
+  level:
+    root: warn
+    dev.gatehouse: info

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatehouse | An authorization server and API gateway in Java</title>
+<meta name="description" content="Gatehouse is an OAuth 2.1 authorization server and API gateway written in Java from the specifications. This site explains what they are, why systems need them, and lets you attack a running one.">
+<meta name="theme-color" content="#f1ecdf">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Gatehouse, home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28V14a11 11 0 0 1 22 0v14" fill="none" stroke="#14161b" stroke-width="2.4"/><path d="M11 28V15a5 5 0 0 1 10 0v13" fill="none" stroke="#1a3ee6" stroke-width="2.4"/><path d="M3 28h26" stroke="#14161b" stroke-width="2.4"/></svg>
+      Gatehouse
+    </a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Sections">
+      <a href="#why">Why</a>
+      <a href="#what">What it is</a>
+      <a href="#how">How it works</a>
+      <a href="#where">Where it is used</a>
+      <a href="#words">Words</a>
+      <a href="#stops">What it stops</a>
+      <a href="#inside">Inside</a>
+    </nav>
+    <a class="button small" href="lab.html">Open the lab</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="kicker rise"><b>Gatehouse</b> &nbsp;/&nbsp; authorization server + API gateway &nbsp;/&nbsp; Java 21</p>
+        <h1 class="rise d1"><span>Every request</span><span>is asked <em>two</em></span><span>questions.</span></h1>
+        <p class="lead rise d2"><b>Who are you?</b> and <b>What are you allowed to do?</b> Gatehouse is the software that asks them. It is an authorization server and an API gateway, written in Java from the published specifications. This page explains what those are, why systems need them and where they are used. Then you can attack a running one.</p>
+        <div class="actions rise d3">
+          <a class="button" href="lab.html">Open the live lab <span aria-hidden="true">&rarr;</span></a>
+          <a class="button plain" href="#why">Start with why</a>
+        </div>
+        <ul class="facts rise d4">
+          <li>OAuth 2.1 with PKCE</li>
+          <li>Key-bound tokens (DPoP)</li>
+          <li>Refresh rotation with theft detection</li>
+          <li>206 automated tests</li>
+        </ul>
+      </div>
+
+      <figure class="checkpoint rise d3" aria-label="An animation of requests arriving at a gate. Each one is inspected and then allowed or denied, with the reason.">
+        <header>
+          <span class="kicker">Checkpoint &middot; replay of real cases</span>
+          <span class="stamp blue">inspecting</span>
+        </header>
+        <div class="lane" aria-hidden="true">
+          <div class="req" id="req"><b></b><span></span><span></span><i class="scan"></i></div>
+          <div class="verdict"><span class="stamp" id="verdict" hidden></span><p id="reason"></p></div>
+          <span class="side out">Internet</span><span class="side in">Your service</span>
+        </div>
+        <div class="tally" aria-hidden="true">
+          <span>Checked<b id="t-all">0</b></span><span class="go">Allowed<b id="t-go">0</b></span><span class="stop">Denied<b id="t-stop">0</b></span>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="why">
+    <span class="number" aria-hidden="true">01</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>01</b> &nbsp;Why this exists</p>
+      <h2 class="rise">Three problems every growing system <em>runs into.</em></h2>
+      <p class="lead rise">A small app can check a password and be done. The trouble starts when there are several apps, several services and other companies' software in the picture.</p>
+      <div class="grid three">
+        <article class="card rise">
+          <span class="kicker">Problem one</span>
+          <h3>Every app wants your password</h3>
+          <p>If a photo-printing site needs your photos from another service, the simple way is to give it your password. Now it can also read your mail, change your settings and stay in forever.</p>
+          <p class="fix">You sign in at one trusted place. The app gets a token limited to what you approved, and never sees the password.</p>
+        </article>
+        <article class="card rise d1">
+          <span class="kicker">Problem two</span>
+          <h3>Every service checks access its own way</h3>
+          <p>Ten services written by ten teams means ten copies of the login check. One of them will have the bug, and an attacker only needs one.</p>
+          <p class="fix">One gateway stands in front of all of them and applies the same checks to every request, from one readable rule table.</p>
+        </article>
+        <article class="card rise d2">
+          <span class="kicker">Problem three</span>
+          <h3>A leaked key works for anyone, forever</h3>
+          <p>An API key copied from a log file or a laptop keeps working until somebody notices. Whoever holds it is treated as the owner.</p>
+          <p class="fix">Tokens expire in five minutes, are tied to a key that never leaves the app, and a stolen refresh token gives itself away the first time it is reused.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="what">
+    <span class="number" aria-hidden="true">02</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>02</b> &nbsp;What it is</p>
+      <h2 class="rise">A passport office <em>and</em> a border checkpoint.</h2>
+      <p class="lead rise">That is the whole idea. One place is trusted to check who you are and issue a document. Another place checks that document every time you cross. The two jobs are kept apart on purpose.</p>
+      <div class="parts">
+        <article class="part rise">
+          <p class="role">the passport office</p>
+          <h3>Authorization server</h3>
+          <p>The only part that ever sees a password. It signs people and services in, asks what an app may do on their behalf, and issues signed tokens that say so.</p>
+          <ul>
+            <li>Shows the sign-in and permission screens</li>
+            <li>Issues short-lived access tokens and rotating refresh tokens</li>
+            <li>Publishes its public keys so anyone can check its signature</li>
+            <li>Can revoke a sign-in and rotate its signing keys</li>
+          </ul>
+        </article>
+        <article class="part rise d2">
+          <p class="role">the border checkpoint</p>
+          <h3>API gateway</h3>
+          <p>The single public door in front of your services. Nothing reaches a service unless the gateway has checked the token and the rule for that route.</p>
+          <ul>
+            <li>Verifies the token's signature, issuer, audience and expiry</li>
+            <li>Checks the scopes and roles each route requires</li>
+            <li>Limits how fast any one caller can go</li>
+            <li>Stops calling a service that keeps failing, then tries it again</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="pass-row">
+        <div class="rise">
+          <p class="kicker">The document in the middle</p>
+          <h3 class="serif-h">The access token is the pass.</h3>
+          <p class="lead tight">It is a small signed text that the app sends with every request. Anyone can read it. Nobody can change it, because the signature would stop matching. It says who it is for, what it allows and when it stops working.</p>
+          <p class="lead tight">The last line is what makes Gatehouse's tokens different from an ordinary one: the pass names <mark>the one key allowed to use it</mark>.</p>
+        </div>
+        <div class="pass rise d2" aria-label="An example access token shown as a ticket">
+          <div class="stub">Access token</div>
+          <dl>
+            <dt>sub</dt><dd>7c1e…a94f<small>Who it is about: one user, by id.</small></dd>
+            <dt>scope</dt><dd>notes:read notes:write<small>What the app may do. Nothing else.</small></dd>
+            <dt>aud</dt><dd>gatehouse-api<small>Which API it is for. Other APIs refuse it.</small></dd>
+            <dt>exp</dt><dd>5 minutes from now<small>When it stops working.</small></dd>
+            <dt>cnf.jkt</dt><dd>0ZcOCORZ…guA4I<small>The fingerprint of the app's key. Without that key, the pass is useless.</small></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section night" id="how">
+    <span class="number" aria-hidden="true">03</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>03</b> &nbsp;How it works</p>
+      <h2 class="rise">One sign-in, <em>step by step.</em></h2>
+      <p class="lead rise">This is the authorization code flow with PKCE, which is what a browser or phone app uses. Follow the yellow chip: it is what travels at each step. A red chip is a secret that must not leak.</p>
+      <div class="journey">
+        <div class="steps" id="steps" role="tablist" aria-label="Steps of the sign-in"></div>
+        <div class="map" id="map">
+          <div class="nodes" id="nodes">
+            <div class="node" data-node="you"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></i>You</div>
+            <div class="node" data-node="app"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></i>The app</div>
+            <div class="node" data-node="auth"><i><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15 12v2"/></svg></i>Authorization server</div>
+            <div class="node" data-node="gate"><i><svg viewBox="0 0 24 24"><path d="M4 21V10a8 8 0 0 1 16 0v11M9 21v-9a3 3 0 0 1 6 0v9M2 21h20"/></svg></i>Gateway</div>
+            <div class="node" data-node="api"><i><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/></svg></i>Your service</div>
+            <span class="chip" id="chip">request</span>
+          </div>
+          <p class="note" id="note"></p>
+          <div class="controls">
+            <button type="button" id="prev">&larr; Back</button>
+            <button type="button" id="next">Next &rarr;</button>
+            <button type="button" id="auto" aria-pressed="true">Pause</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="where">
+    <span class="number" aria-hidden="true">04</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>04</b> &nbsp;Where it is used</p>
+      <h2 class="rise">You used one <em>today.</em></h2>
+      <p class="lead rise">These two parts sit under most software that has accounts and an API. The products differ. The pattern does not.</p>
+      <div class="grid three">
+        <article class="card rise">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="22" height="14" rx="7"/><circle cx="12" cy="16" r="3"/><path d="M18 16h5"/></svg>
+          <h3>"Sign in with…" buttons</h3>
+          <p>When a site lets you sign in with an account you already have elsewhere, the other company is acting as the authorization server. The site gets a token and never sees your password.</p>
+        </article>
+        <article class="card rise d1">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 16 6l12 7M6 13v11M12 13v11M20 13v11M26 13v11M4 26h24"/></svg>
+          <h3>Banking and payment APIs</h3>
+          <p>A budgeting app reading your bank balance does it with a token you approved, limited to reading. Financial-grade profiles require tokens tied to the client's key, which is what DPoP does here.</p>
+        </article>
+        <article class="card rise d2">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="5" width="9" height="9" rx="1.5"/><rect x="19" y="5" width="9" height="9" rx="1.5"/><rect x="11.5" y="19" width="9" height="9" rx="1.5"/><path d="M8.5 14v2.5h15V14M16 16.5V19"/></svg>
+          <h3>Many services behind one door</h3>
+          <p>Companies split software into many small services. A gateway in front means each team does not rebuild sign-in, rate limits and access rules, and there is one place to audit.</p>
+        </article>
+        <article class="card rise">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="3" width="12" height="26" rx="2.5"/><path d="M14.5 25h3"/></svg>
+          <h3>Phone and browser apps</h3>
+          <p>An app on a phone cannot keep a secret: anyone can unpack it. PKCE was designed for exactly this, and it is why this server refuses a sign-in without it.</p>
+        </article>
+        <article class="card rise d1">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M16 10v6l4 3"/></svg>
+          <h3>Jobs with no person involved</h3>
+          <p>A report that runs at night signs in as itself with its own secret and gets a token with only the scopes it needs. In Gatehouse that is the client credentials grant.</p>
+        </article>
+        <article class="card rise d2">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22v15H5zM5 13h22M9 20h6"/></svg>
+          <h3>Public APIs for other companies</h3>
+          <p>When a business opens its API to partners, the gateway is where each partner's limits, permissions and usage are enforced, without touching the services behind it.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="words">
+    <span class="number" aria-hidden="true">05</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>05</b> &nbsp;Words you will hear</p>
+      <h2 class="rise">The vocabulary, <em>in plain words.</em></h2>
+      <p class="lead rise">Each card says what the word means, then what Gatehouse does about it.</p>
+      <dl class="words rise">
+        <div class="word"><dt>Access token<small>the pass</small></dt><dd>A short-lived signed text an app sends with every request to prove what it may do.</dd><dd>Signed with ES256, valid for five minutes, checked by the gateway without any network call.</dd></div>
+        <div class="word"><dt>Refresh token<small>the renewal slip</small></dt><dd>A longer-lived secret the app swaps for a new access token, so the person is not asked to sign in every five minutes.</dd><dd>Each one works exactly once. If a used one comes back, the whole sign-in is ended.</dd></div>
+        <div class="word"><dt>Scope<small>what the app may do</small></dt><dd>A named permission, such as "read notes". The person approves a list of scopes, and the token carries that list.</dd><dd>Each route names the scopes it needs. A valid token without them gets 403 at the gateway.</dd></div>
+        <div class="word"><dt>Role<small>what the person is</small></dt><dd>A property of the account, such as "admin". A scope says the app was allowed to ask; a role says the person is entitled.</dd><dd>The admin route needs both. An ordinary user cannot grant the admin scope at all.</dd></div>
+        <div class="word"><dt>PKCE<small>proof for the code</small></dt><dd>The app makes a random secret and sends only its hash when sign-in starts. To collect tokens it must show the secret. An intercepted code is useless without it.</dd><dd>Required for every sign-in, S256 only. The weaker "plain" method is refused.</dd></div>
+        <div class="word"><dt>DPoP<small>the key the pass is tied to</small></dt><dd>The app holds a private key and signs a tiny proof for each request. The token names that key, so a copied token does not work for anyone else.</dd><dd>Proofs are checked for method, URL, age, token and reuse, at the token endpoint and at the gateway.</dd></div>
+        <div class="word"><dt>JWKS<small>the public key list</small></dt><dd>The address where the authorization server publishes its public keys, so anyone can verify its signature.</dd><dd>The next signing key is published before it is used, so rotating keys breaks nothing.</dd></div>
+        <div class="word"><dt>Introspection<small>asking "still valid?"</small></dt><dd>A signed token stays valid until it expires. Introspection asks the server whether it was revoked in the meantime.</dd><dd>Used only on routes marked sensitive, because it costs a network call per request.</dd></div>
+        <div class="word"><dt>Rate limit<small>how fast you may go</small></dt><dd>A cap on requests per caller, so one client cannot starve the others, by accident or on purpose.</dd><dd>A token bucket per caller and route: short bursts pass, floods get 429 and a wait time.</dd></div>
+        <div class="word"><dt>Circuit breaker<small>stop hitting a broken service</small></dt><dd>When a service keeps failing, stop calling it for a moment. Callers get a fast answer and the service gets room to recover.</dd><dd>Opens after five failures, lets one trial request through after eight seconds, closes when it succeeds.</dd></div>
+        <div class="word"><dt>Consent<small>the "Allow?" screen</small></dt><dd>The moment a person sees which app is asking and exactly what for, and says yes or no.</dd><dd>Shown the first time an app asks for a scope, then remembered. Denying sends the app an error and no code.</dd></div>
+        <div class="word"><dt>Revocation<small>taking a pass back</small></dt><dd>Ending a sign-in before its tokens would expire by themselves, for example after a lost phone.</dd><dd>Revoking one refresh token ends every token descended from the same sign-in.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" id="stops">
+    <span class="number" aria-hidden="true">06</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>06</b> &nbsp;What it stops</p>
+      <h2 class="rise">Ten attacks, and <em>what happens to each.</em></h2>
+      <p class="lead rise">Every row is an automated test in the project, and every row can be tried by hand in the lab against the running servers.</p>
+      <div class="cases" id="cases"></div>
+    </div>
+  </section>
+
+  <section class="section night" id="inside">
+    <span class="number" aria-hidden="true">07</span>
+    <div class="wrap">
+      <p class="kicker rise"><b>07</b> &nbsp;Inside</p>
+      <h2 class="rise">Written from the <em>specifications.</em></h2>
+      <p class="lead rise">No security framework does the work here. Token signing, PKCE, DPoP, refresh rotation, the reverse proxy, the rate limiter and the circuit breaker are written by hand in Java 21 on Spring Boot, so every decision can be read and explained.</p>
+      <div class="hood">
+        <div>
+          <div class="figures rise">
+            <div><b data-count="206">0</b><span>automated tests, 81 of them against the real running servers</span></div>
+            <div><b data-count="3">0</b><span>servers: authorization, gateway and a notes service to protect</span></div>
+            <div><b data-count="8">0</b><span>steps every request passes at the gateway</span></div>
+            <div><b data-count="0">0</b><span>scripts on the pages where a password is typed</span></div>
+          </div>
+          <div class="honest rise">
+            <h3>What this project is, and is not</h3>
+            <p>It is a complete, tested implementation built to understand these standards and to show how they work. It is not a replacement for a maintained product. A real deployment should use one, such as Keycloak or Spring Authorization Server, and keep signing keys in a key management service.</p>
+            <p>The accounts on the sign-in page are sample accounts for the lab. The project was built with the help of AI coding tools.</p>
+          </div>
+        </div>
+        <ul class="specs rise d2">
+          <li><b>RFC 6749</b><span>OAuth 2.0: the authorization code, refresh token and client credentials grants</span></li>
+          <li><b>OAuth 2.1</b><span>The current draft's stricter rules: PKCE always, exact redirect matching, no implicit or password grant</span></li>
+          <li><b>RFC 7636</b><span>PKCE, checked against the example in the specification</span></li>
+          <li><b>RFC 9449</b><span>DPoP: tokens tied to the client's key, with replay detection</span></li>
+          <li><b>RFC 9068</b><span>The JWT format for access tokens</span></li>
+          <li><b>RFC 7515 / 7517 / 7638</b><span>Signatures, public key format and key thumbprints</span></li>
+          <li><b>RFC 7009</b><span>Token revocation</span></li>
+          <li><b>RFC 7662</b><span>Token introspection</span></li>
+          <li><b>RFC 8414</b><span>Server metadata, so clients can discover the endpoints</span></li>
+          <li><b>RFC 9207</b><span>The issuer in the authorization response, against mix-up attacks</span></li>
+          <li><b>OpenID Connect</b><span>A core subset: ID token with nonce, and the userinfo endpoint</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <p class="kicker rise">Reading is one thing</p>
+      <h2 class="rise">Now try to get <em>past it.</em></h2>
+      <p class="lead rise center">The lab signs you in through the real flow, shows every request and response, and gives you a row of attacks to fire at the gateway.</p>
+      <div class="actions rise">
+        <a class="button" href="lab.html">Open the live lab <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="end">
+  <div class="wrap">
+    <span>Gatehouse &middot; Java 21 &middot; Spring Boot &middot; MIT licence</span>
+    <span>Fonts: Instrument Serif and IBM Plex, under the SIL Open Font Licence</span>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

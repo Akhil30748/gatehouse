@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The lab | Gatehouse</title>
+<meta name="description" content="Sign in through a real OAuth flow, read your token, call an API through the gateway, then try ten attacks against it.">
+<meta name="theme-color" content="#f1ecdf">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body class="lab">
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Gatehouse, home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28V14a11 11 0 0 1 22 0v14" fill="none" stroke="#14161b" stroke-width="2.4"/><path d="M11 28V15a5 5 0 0 1 10 0v13" fill="none" stroke="#1a3ee6" stroke-width="2.4"/><path d="M3 28h26" stroke="#14161b" stroke-width="2.4"/></svg>
+      Gatehouse
+    </a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Lab sections">
+      <a href="#signin">1 Sign in</a>
+      <a href="#pass">2 Your pass</a>
+      <a href="#use">3 Use it</a>
+      <a href="#break">4 Break it</a>
+      <a href="index.html">How it works</a>
+    </nav>
+    <span class="who" id="who"><i></i><span>Not signed in</span></span>
+  </div>
+</header>
+
+<main class="wrap bench">
+  <div class="work">
+    <section class="intro">
+      <p class="kicker"><b>The lab</b> &nbsp;/&nbsp; nothing here is simulated</p>
+      <h1>Sign in. Read your pass. <em>Then try to cheat.</em></h1>
+      <p class="lead">Every button on this page sends a real request to the running servers and shows you exactly what was sent and what came back. The panel on the right is the gateway's own record of what it decided.</p>
+      <p class="warn" id="origin-warning" hidden></p>
+    </section>
+
+    <section class="stage" id="signin">
+      <header><span class="count">1</span><div><h2>Sign in</h2><p>Choose what this lab app may do on your behalf. You will be sent to the authorization server, asked to sign in and asked to allow it.</p></div></header>
+      <form id="signin-form" class="scopes">
+        <label class="locked"><input type="checkbox" name="scope" value="openid" checked disabled><span><b>openid</b>Know that it is you</span></label>
+        <label><input type="checkbox" name="scope" value="profile" checked><span><b>profile</b>See your name</span></label>
+        <label><input type="checkbox" name="scope" value="notes:read" checked><span><b>notes:read</b>Read your notes</span></label>
+        <label><input type="checkbox" name="scope" value="notes:write" checked><span><b>notes:write</b>Create and delete notes</span></label>
+        <label><input type="checkbox" name="scope" value="admin"><span><b>admin</b>Administrator functions (only the Site Admin account can grant this)</span></label>
+        <label class="wide"><input type="checkbox" name="prompt" value="consent"><span><b>Ask again</b>Show the permission screen even if I allowed this before</span></label>
+        <div class="row">
+          <button class="button" type="submit">Start sign-in <span aria-hidden="true">&rarr;</span></button>
+          <button class="button plain" type="button" id="signout">Sign out / switch account</button>
+        </div>
+      </form>
+      <p class="tip">Tip: untick <code>notes:write</code>, sign in, then try to add a note in step 3. The token will be real and the gateway will still refuse.</p>
+      <div class="made" id="made" hidden></div>
+      <div class="out" id="out-signin" aria-live="polite"></div>
+    </section>
+
+    <section class="stage" id="pass">
+      <header><span class="count">2</span><div><h2>Your pass</h2><p>This is the access token you were just given, opened up. It is readable by anyone, which is fine: it holds no secret. What protects it is the signature and the key it names.</p></div></header>
+      <p class="empty" id="pass-empty">Sign in first. Tokens are kept in this page's memory only, so reloading the page forgets them on purpose.</p>
+      <div id="pass-view" hidden>
+        <div class="pass big">
+          <div class="stub">Access token</div>
+          <dl id="pass-fields"></dl>
+        </div>
+        <details class="raw">
+          <summary>See the raw token, as it travels</summary>
+          <p class="token" id="raw-token"></p>
+          <p class="legend"><span class="p1">header</span> says how it was signed &middot; <span class="p2">claims</span> are the fields above &middot; <span class="p3">signature</span> is what makes the first two parts unchangeable</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="stage" id="use">
+      <header><span class="count">3</span><div><h2>Use it</h2><p>Each call goes through the gateway with the token and a fresh proof signed by this browser's key.</p></div></header>
+      <div class="actions-grid" id="use-actions"></div>
+      <form id="note-form" class="note-form">
+        <label for="note-text">A note to save</label>
+        <div class="row"><input id="note-text" maxlength="280" placeholder="Written through the gateway" autocomplete="off"><button class="button small" type="submit">Add note</button></div>
+      </form>
+      <ul class="notes" id="notes"></ul>
+      <div class="out" id="out-use" aria-live="polite"></div>
+    </section>
+
+    <section class="stage" id="break">
+      <header><span class="count">4</span><div><h2>Break it</h2><p>Now be the attacker. Each button builds a request the way an attacker would and fires it at the same gateway. Read the answer: the gateway always says which check stopped it.</p></div></header>
+      <div class="attacks" id="attacks"></div>
+      <div class="out" id="out-break" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <aside class="watch" aria-label="What the gateway sees">
+    <section class="panel">
+      <header><h2>Gate feed</h2><span class="live" id="live"><i></i>connecting</span></header>
+      <p class="hint">The gateway's own log of decisions, streamed as they happen. It records the path and the outcome, never a token.</p>
+      <ol class="feed" id="feed"><li class="quiet">Waiting for the first request…</li></ol>
+    </section>
+    <section class="panel">
+      <header><h2>Rule table</h2><button type="button" class="link" id="reload-rules">Refresh</button></header>
+      <p class="hint">Read from the running gateway. First match wins.</p>
+      <ul class="rules" id="rules"></ul>
+    </section>
+  </aside>
+</main>
+
+<footer class="end">
+  <div class="wrap">
+    <span>Gatehouse lab &middot; sample accounts and in-memory notes, for demonstration</span>
+    <span><a href="index.html">Back to how it works</a></span>
+  </div>
+</footer>
+
+<script src="lab.js"></script>
+</body>
+</html>

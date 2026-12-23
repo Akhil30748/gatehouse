@@ -1,0 +1,95 @@
+server:
+  port: ${gatehouse.gateway.port:9000}
+  address: ${GATEHOUSE_BIND:127.0.0.1}
+  error:
+    whitelabel:
+      enabled: false
+spring:
+  application:
+    name: gatehouse-gateway
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration
+  web:
+    resources:
+      # Point this at the source folder while editing the site, so changes show without a rebuild.
+      static-locations: ${gatehouse.gateway.site:classpath:/static/}
+      cache:
+        cachecontrol:
+          no-cache: true
+gatehouse:
+  gateway:
+    # The address people type. DPoP proofs are checked against it, so it must be exact.
+    public-url: ${GATEHOUSE_PUBLIC_URL:http://localhost:9000}
+    issuer: ${GATEHOUSE_ISSUER:http://localhost:9000}
+    audience: gatehouse-api
+    auth-server: ${GATEHOUSE_AUTH_URL:http://localhost:9001}
+    api-server: ${GATEHOUSE_API_URL:http://localhost:9002}
+    jwks-refetch-seconds: 10
+    client-id: gateway
+    client-secret: ${GATEHOUSE_GATEWAY_SECRET:dev-only-gateway-secret}
+    # Lab mode publishes the route table and a live decision feed for the website. Turn it off for real use.
+    lab: ${GATEHOUSE_DEMO:true}
+    breaker-failures: 5
+    breaker-open-seconds: 8
+    upstream-timeout-seconds: 5
+    # A coarse limit per network address, applied before anything else is checked.
+    address-burst: 300
+    address-per-second: 100
+
+    # The policy, in one place. Rules are tried top to bottom; the first match wins.
+    routes:
+      - id: sign-in
+        path: /oauth2/**
+        upstream: ${gatehouse.gateway.auth-server}
+        access: public
+        burst: ${gatehouse.gateway.sign-in-burst:60}
+        per-second: 10
+      - id: discovery
+        path: /.well-known/**
+        methods: [GET]
+        upstream: ${gatehouse.gateway.auth-server}
+        access: public
+      - id: notes-read
+        path: /api/notes/**
+        methods: [GET]
+        upstream: ${gatehouse.gateway.api-server}
+        scopes: ["notes:read"]
+        burst: ${gatehouse.gateway.api-burst:20}
+        per-second: 5
+      - id: notes-write
+        path: /api/notes/**
+        methods: [POST, DELETE]
+        upstream: ${gatehouse.gateway.api-server}
+        scopes: ["notes:write"]
+        burst: ${gatehouse.gateway.api-burst:20}
+        per-second: 5
+      - id: unstable
+        path: /api/unstable
+        methods: [GET]
+        upstream: ${gatehouse.gateway.api-server}
+        scopes: ["notes:read"]
+      - id: lab-control
+        path: /api/control/**
+        methods: [POST]
+        upstream: ${gatehouse.gateway.api-server}
+        scopes: ["notes:read"]
+        burst: 10
+        per-second: 2
+      - id: admin
+        path: /api/admin/**
+        methods: [GET]
+        upstream: ${gatehouse.gateway.api-server}
+        scopes: [admin]
+        roles: [admin]
+        introspect: true
+logging:
+  level:
+    root: warn
+    dev.gatehouse: info

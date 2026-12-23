@@ -1,0 +1,40 @@
+server:
+  port: ${gatehouse.auth.port:9001}
+  address: ${GATEHOUSE_BIND:127.0.0.1}
+  error:
+    whitelabel:
+      enabled: false
+spring:
+  application:
+    name: gatehouse-auth
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:h2:file:${GATEHOUSE_DATA:./data}/auth;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:auth-schema.sql
+  web:
+    resources:
+      static-locations: ${gatehouse.auth.assets:classpath:/static-auth/}
+  mvc:
+    static-path-pattern: /oauth2/assets/**
+gatehouse:
+  auth:
+    # The public address people and clients use. Behind the gateway this is the gateway's address.
+    issuer: ${GATEHOUSE_ISSUER:http://localhost:9000}
+    # Demo mode creates sample accounts and clients and shows them on the sign-in page. Turn it off for real use.
+    demo: ${GATEHOUSE_DEMO:true}
+    demo-password: ${GATEHOUSE_DEMO_PASSWORD:gatehouse-demo}
+    gateway-secret: ${GATEHOUSE_GATEWAY_SECRET:dev-only-gateway-secret}
+    reports-secret: ${GATEHOUSE_REPORTS_SECRET:dev-only-reports-secret}
+logging:
+  level:
+    root: warn
+    dev.gatehouse: info

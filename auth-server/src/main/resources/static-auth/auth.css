@@ -1,0 +1,48 @@
+/* The authorization server's own pages. Same paper and ink as the site; no scripts anywhere. */
+@font-face { font-family: "Plex Sans"; src: url("/fonts/plex-sans.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/serif.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root { --paper: #f1ecdf; --card: #faf7ee; --ink: #14161b; --soft: #50545d; --line: rgba(20, 22, 27, .17); --blue: #1a3ee6; --go: #0a7850; --stop: #c92a21; --mark: #ffe24a;
+  --mono: "Plex Mono", ui-monospace, Consolas, monospace; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; color: var(--ink); background-color: var(--paper);
+  background-image: radial-gradient(rgba(20, 22, 27, .085) 1px, transparent 1.2px); background-size: 22px 22px; font: 400 16.5px/1.6 "Plex Sans", "Segoe UI", system-ui, sans-serif; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+.bar { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+.mark { font: 400 1.5rem/1 "Instrument Serif", Georgia, serif; }
+.tag, .kicker { font: 400 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+.card { width: min(480px, 100% - 32px); align-self: center; margin: 40px 0; background: var(--card); border: 1.5px solid var(--ink); border-radius: 3px; box-shadow: 10px 10px 0 var(--ink); padding: 34px 34px 30px; animation: arrive .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(18px); } }
+h1 { font: 400 3.2rem/1 "Instrument Serif", Georgia, serif; margin: 8px 0 14px; }
+.lead { color: var(--soft); margin: 0 0 22px; }
+.lead b { color: var(--ink); font-weight: 600; }
+.small { font-size: .86rem; color: var(--soft); margin: 14px 0 0; }
+.error { margin: 0 0 18px; padding: 11px 14px; border: 1.5px solid var(--stop); color: var(--stop); background: #fff; font: 400 .84rem/1.5 var(--mono); border-radius: 2px; }
+
+.form { display: grid; gap: 8px; }
+label { font: 400 .72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-top: 8px; }
+input:not([type="hidden"]) { width: 100%; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 2px; background: #fff; font: inherit; }
+button { font: inherit; cursor: pointer; }
+.primary, .plain { padding: 13px 20px; border: 1.5px solid var(--ink); border-radius: 2px; font: 500 .84rem var(--mono); letter-spacing: .08em; text-transform: uppercase; transition: transform .15s, box-shadow .15s; }
+.primary { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--blue); margin-top: 16px; }
+.primary:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--blue); }
+.plain { background: transparent; color: var(--ink); margin-top: 16px; }
+.plain:hover { background: #fff; }
+.choice { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+
+.scopes { list-style: none; padding: 0; margin: 0 0 6px; border-top: 1px solid var(--line); }
+.scopes li { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; padding: 12px 0 12px 22px; border-bottom: 1px solid var(--line); position: relative; }
+.scopes li::before { content: ""; position: absolute; left: 2px; top: 1.3em; width: 11px; height: 2px; background: var(--blue); }
+code { font: 400 .76rem var(--mono); color: var(--soft); white-space: nowrap; }
+
+.samples { margin-top: 28px; padding-top: 20px; border-top: 1px dashed var(--ink); display: grid; gap: 8px; }
+.samples .small { margin: 0 0 6px; }
+.sample { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1.5px solid var(--line); border-left: 4px solid var(--mark); border-radius: 2px; text-align: left; transition: border-color .2s, transform .15s; }
+.sample:hover { border-color: var(--ink); transform: translateX(3px); }
+.sample span { font: 400 .72rem var(--mono); color: var(--soft); }
+.foot { padding: 18px 24px 26px; font: 400 .7rem var(--mono); letter-spacing: .04em; color: var(--soft); text-align: center; }
+
+@media (max-width: 520px) { .card { padding: 24px 20px; box-shadow: 6px 6px 0 var(--ink); } h1 { font-size: 2.5rem; } .tag { display: none; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
