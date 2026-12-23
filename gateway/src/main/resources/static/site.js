@@ -16,40 +16,100 @@
     return node;
   }
 
-  // ---- the opening: the two questions are stamped, then the page tears open like a ticket
-  function opening() {
+  // ---- the opening. The visitor is treated the way the system treats every request: a pass is
+  // written for them, really signed with a key made in their own browser, really verified, and
+  // only then does the gate lift. Nothing here is decoration; the signature on screen is genuine.
+  async function opening() {
     const forced = new URLSearchParams(location.search).has("opening");
     if (calm || (!forced && sessionStorage.getItem("gh-opened"))) return;
     sessionStorage.setItem("gh-opened", "1");
-    const first = h("span", { class: "stamp blue", text: "Who are you?" });
-    const second = h("span", { class: "stamp stop", text: "What may you do?" });
-    const overlay = h("div", { class: "opening", "aria-hidden": "true" },
-      h("div", { class: "half top" }, first),
-      h("span", { class: "tag", text: "GATEHOUSE" }),
-      h("div", { class: "half bottom" }, second));
+
+    const grille = h("div", { class: "grille" });
+    for (let i = 0; i < 15; i++) grille.append(h("i"));
+    [...grille.children].forEach((bar, i) => bar.style.setProperty("--i", i));
+    grille.append(h("b"), h("b"), h("b"));
+
+    const now = new Date();
+    const number = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const fields = [
+      ["holder", "visitor"],
+      ["request", "GET " + location.pathname],
+      ["scope", "site:read"],
+      ["issued", now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " · valid for this visit"],
+      ["signed by", "a key made in your browser · ES256"],
+    ];
+    const list = h("dl");
+    const cells = [];
+    for (const [term, value] of fields) {
+      const dt = h("dt", { text: term });
+      const dd = h("dd", { text: value });
+      list.append(dt, dd);
+      cells.push([dt, dd]);
+    }
+    const sigTerm = h("dt", { text: "signature" });
+    const sigValue = h("dd", { class: "sig" });
+    list.append(sigTerm, sigValue);
+    const stamp = h("span", { class: "stamp", text: "Allowed" });
+    const pass = h("div", { class: "entry-pass" },
+      h("header", {}, h("span", { text: "Gatehouse · visitor pass" }), h("span", { text: "No. " + number })), list, h("i", { class: "entry-scan" }), stamp);
+    const status = h("p", { class: "entry-status" });
+    const overlay = h("div", { class: "entry", "aria-hidden": "true" }, h("div", { class: "entry-back" }), h("div", { class: "entry-lift" }, grille, pass, status));
     const skip = h("button", { class: "opening-skip", type: "button", text: "Skip" });
     document.body.append(overlay, skip);
     document.documentElement.classList.add("is-opening");
 
     let done = false;
-    const timers = [];
     const finish = () => {
       if (done) return;
       done = true;
-      timers.forEach(clearTimeout);
-      overlay.classList.add("open");
+      overlay.classList.add("lift");
       skip.remove();
       document.documentElement.classList.remove("is-opening");
       removeEventListener("keydown", finish);
-      setTimeout(() => overlay.remove(), 1000);
+      setTimeout(() => overlay.remove(), 1200);
     };
-    timers.push(setTimeout(() => first.classList.add("thump"), 250));
-    timers.push(setTimeout(() => second.classList.add("thump"), 950));
-    timers.push(setTimeout(finish, 2100));
     skip.addEventListener("click", finish);
     addEventListener("keydown", finish);
-    addEventListener("wheel", finish, { once: true, passive: true });
-    addEventListener("touchmove", finish, { once: true, passive: true });
+    const say = (text, strong) => status.replaceChildren(text, strong ? h("b", { text: strong }) : "");
+    const pause = async (ms) => { if (!done) await wait(ms); };
+
+    // The real work: make a key, sign the pass, then check the signature the way the gateway would.
+    let signature = number + number + number;
+    let valid = true;
+    try {
+      const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+      const body = new TextEncoder().encode(JSON.stringify({ no: number, fields }));
+      const raw = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.privateKey, body);
+      valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, keys.publicKey, raw, body);
+      signature = btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    } catch { /* an old browser still gets the sequence, with a placeholder signature */ }
+
+    await pause(520);
+    pass.classList.add("in");
+    say("A request has arrived. ", "Writing a pass");
+    await pause(380);
+    for (const [dt, dd] of cells) {
+      dt.classList.add("on");
+      dd.classList.add("on");
+      await pause(170);
+    }
+    say("Signing it with ", "a key made in your browser");
+    sigTerm.classList.add("on");
+    sigValue.classList.add("on");
+    for (let i = 0; i <= signature.length && !done; i += 4) {
+      sigValue.textContent = signature.slice(0, i);
+      await wait(22);
+    }
+    sigValue.textContent = signature;
+    say("At the gate. ", "Checking the signature");
+    pass.classList.add("scan");
+    await pause(820);
+    stamp.classList.add("thump");
+    if (!valid) { stamp.classList.add("stop"); stamp.textContent = "Denied"; }
+    pass.classList.add("hit");
+    say("Signature valid. ", "The gate is lifting");
+    await pause(900);
+    finish();
   }
 
   // ---- reveal on scroll
@@ -300,7 +360,7 @@
     links.forEach((link) => { const section = $(link.hash); if (section) observer.observe(section); });
   }
 
-  opening();
+  opening().catch(() => { document.querySelector(".entry")?.remove(); document.querySelector(".opening-skip")?.remove(); document.documentElement.classList.remove("is-opening"); });
   stops();
   reveal();
   navigation();

@@ -148,6 +148,7 @@ such as Keycloak or Spring Authorization Server.
 
 ## Credits
 
+Built by Sai Akhil Boddepalli (Hyderabad, India), who designed, directed and tested it.
 The accounts shown on the sign-in page are sample accounts. The project was built with the help
 of AI coding tools. Fonts: Instrument Serif and IBM Plex, under the SIL Open Font Licence.
 
